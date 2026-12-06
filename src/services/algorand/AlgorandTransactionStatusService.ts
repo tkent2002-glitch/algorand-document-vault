@@ -1,4 +1,4 @@
-﻿import { AlgorandService } from "./AlgorandService";
+import { AlgorandService } from "./AlgorandService";
 import { Logger } from "../../core";
 import type { AnchoringProof } from "../../types";
 import { AlgorandProofNoteService } from "./AlgorandProofNoteService";
@@ -99,6 +99,7 @@ export class AlgorandTransactionStatusService {
           const validation =
             AlgorandProofTransactionValidationService.validateTransaction({
               transaction,
+              pqSignature: pendingInfo.txn.pqsig,
               expectedTransactionId: normalizedTransactionId,
               expectedSenderAddress:
                 expectation.expectedSenderAddress ??

@@ -1,3 +1,4 @@
+import { pqSignature } from "../fixtures/pqSignature";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import algosdk from "algosdk";
 import type { NotarizationProof } from "../../src/types";
@@ -41,6 +42,23 @@ function mockApprovedSuggestedParams() {
 }
 
 describe("AlgorandTransactionSigningService", () => {
+  it("accepts Pera's Falcon fee adjustment and returns the actual signed transaction ID", async () => {
+    mockApprovedSuggestedParams();
+    let originalId = "";
+    let signedId = "";
+    vi.spyOn(WalletService, "signSingleTransaction").mockImplementation(async (transaction) => {
+      originalId = transaction.txID();
+      const adjusted = algosdk.Transaction.fromEncodingData(transaction.toEncodingData());
+      adjusted.fee = 3000n;
+      signedId = adjusted.txID();
+      return algosdk.encodeMsgpack(new algosdk.SignedTransaction({ txn: adjusted, pqsig: pqSignature(), sgnr: algosdk.generateAccount().addr }));
+    });
+    const result = await AlgorandTransactionSigningService.signProofTransaction(PROOF, TEST_ACCOUNT.addr.toString());
+    expect(result.txId).toBe(signedId);
+    expect(result.txId).not.toBe(originalId);
+    expect(algosdk.decodeSignedTransaction(result.signedTransaction).txn.txID()).toBe(result.txId);
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
   });

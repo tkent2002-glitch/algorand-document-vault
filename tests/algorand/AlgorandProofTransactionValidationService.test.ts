@@ -1,3 +1,4 @@
+import { pqSignature } from "../fixtures/pqSignature";
 import { describe, expect, it } from "vitest";
 import algosdk from "algosdk";
 import { AlgorandProofTransactionValidationService } from "../../src/services/algorand/AlgorandProofTransactionValidationService";
@@ -25,6 +26,50 @@ function createTransaction(receiver = TEST_ACCOUNT.addr) {
 }
 
 describe("AlgorandProofTransactionValidationService", () => {
+  function validatePQ(mutate: (txn: algosdk.Transaction) => void = () => {}, signature = pqSignature()) {
+    const prepared = createTransaction();
+    const adjusted = algosdk.Transaction.fromEncodingData(prepared.toEncodingData());
+    adjusted.fee = 3000n;
+    mutate(adjusted);
+    return AlgorandProofTransactionValidationService.decodeAndValidateSignedTransaction({
+      signedTransaction: algosdk.encodeMsgpack(new algosdk.SignedTransaction({ txn: adjusted, pqsig: signature })),
+      preparedTransaction: prepared,
+      expectedTransactionId: prepared.txID(),
+      expectedSenderAddress: TEST_ACCOUNT.addr.toString(), expectedNote: EXPECTED_NOTE,
+    });
+  }
+
+  it("accepts a native Falcon envelope and leaves the prepared transaction unchanged", () => {
+    expect(validatePQ().fee).toBe(3000n);
+  });
+  it.each([0n, 1000n, 2000n, 3001n, 1000000n])("rejects unapproved Falcon fee %s", fee => {
+    expect(() => validatePQ(txn => { txn.fee = fee; })).toThrow("unapproved post-quantum fee");
+  });
+  it.each([
+    ["note", (txn: algosdk.Transaction) => { txn.note = new Uint8Array([1]); }],
+    ["round", (txn: algosdk.Transaction) => { txn.lastValid = 2000n; }],
+    ["genesis hash", (txn: algosdk.Transaction) => { txn.genesisHash = new Uint8Array(32).fill(1); }],
+    ["rekey", (txn: algosdk.Transaction) => { txn.rekeyTo = OTHER_ACCOUNT.addr; }],
+    ["receiver", (txn: algosdk.Transaction) => { txn.payment!.receiver = OTHER_ACCOUNT.addr; }],
+    ["amount", (txn: algosdk.Transaction) => { txn.payment!.amount = 1n; }],
+  ] as const)("rejects a Falcon wallet changing %s", (_label, mutate) => {
+    expect(() => validatePQ(mutate)).toThrow("beyond its approved fee");
+  });
+  it("rejects unknown PQ schemes", () => {
+    expect(() => validatePQ(undefined, { ...pqSignature(), sch: new TextEncoder().encode("x1") })).toThrow("Unsupported or empty");
+  });
+  it("rejects empty simulation signatures", () => {
+    expect(() => validatePQ(undefined, { ...pqSignature(), sig: new Uint8Array() })).toThrow("Unsupported or empty");
+  });
+  it("does not grant a higher fee to an ordinary signature", () => {
+    const prepared = createTransaction();
+    const changed = createTransaction(); changed.fee = 3000n;
+    expect(() => AlgorandProofTransactionValidationService.decodeAndValidateSignedTransaction({
+      signedTransaction: changed.signTxn(TEST_ACCOUNT.sk), preparedTransaction: prepared,
+      expectedTransactionId: prepared.txID(), expectedSenderAddress: TEST_ACCOUNT.addr.toString(), expectedNote: EXPECTED_NOTE,
+    })).toThrow("fee does not match");
+  });
+
   it("accepts signed bytes only when the transaction matches the prepared proof", () => {
     const transaction = createTransaction();
 

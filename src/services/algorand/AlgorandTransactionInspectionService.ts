@@ -12,7 +12,7 @@ export class AlgorandTransactionInspectionService {
       network: DEFAULT_ALGORAND_NETWORK_CONFIG.network,
       transactionType: "Payment transaction with document-integrity proof note",
       amountAlgos: "0",
-      estimatedFeeAlgos: "0.001",
+      estimatedFeeAlgos: "0.001 (0.003 for Quantum Accounts)",
       senderAddress: draft.senderAddress,
       receiverAddress: draft.receiverAddress,
       noteByteLength: draft.noteByteLength,

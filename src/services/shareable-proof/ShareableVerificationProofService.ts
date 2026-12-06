@@ -360,6 +360,7 @@ export class ShareableVerificationProofService {
       const policyResult =
         AlgorandProofTransactionValidationService.validateTransaction({
         transaction,
+        pqSignature: pendingInfo.txn.pqsig,
         expectedTransactionId: proof.evidence.transactionId,
         expectedSenderAddress: transaction.sender.toString(),
         expectedNote: AlgorandProofNoteService.createNote(canonicalProof),
