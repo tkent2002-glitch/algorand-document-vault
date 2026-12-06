@@ -1,4 +1,4 @@
-﻿import algosdk from "algosdk";
+import algosdk from "algosdk";
 import type {
   AlgorandSignedProofTransaction,
   AnchoringProof,
@@ -109,20 +109,25 @@ export class AlgorandTransactionSigningService {
       throw new WalletApprovalCancelledError();
     }
 
+    const preparedTransaction = algosdk.Transaction.fromEncodingData(
+      transaction.toEncodingData()
+    );
+    const preparedTransactionId = preparedTransaction.txID();
     const signedTransaction = await waitForWalletApproval(
       WalletService.signSingleTransaction(transaction),
       options
     );
 
-    AlgorandProofTransactionValidationService.decodeAndValidateSignedTransaction({
+    const validatedTransaction = AlgorandProofTransactionValidationService.decodeAndValidateSignedTransaction({
+      preparedTransaction,
       signedTransaction,
-      expectedTransactionId: transaction.txID(),
+      expectedTransactionId: preparedTransactionId,
       expectedSenderAddress: senderAddress,
       expectedNote: note,
     });
 
     return {
-      txId: transaction.txID(),
+      txId: validatedTransaction.txID(),
       signedTransaction,
       signedTransactionByteLength: signedTransaction.byteLength,
       signedAt: new Date().toISOString(),

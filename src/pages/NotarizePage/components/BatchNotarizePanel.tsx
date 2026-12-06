@@ -223,6 +223,7 @@ export default function BatchNotarizePanel({
 
       <section className="notarize-section">
         <p className="notarize-eyebrow">Step 3 · Anchor the batch</p>
+        <p>Fee: 0.001 ALGO; 0.003 ALGO for Quantum Accounts. Review the fee in Pera before approving.</p>
         <p role="status">{message}</p>
         {!confirmation && (
           <>

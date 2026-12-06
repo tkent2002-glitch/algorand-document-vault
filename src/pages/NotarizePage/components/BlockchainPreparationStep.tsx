@@ -30,7 +30,7 @@ function BlockchainPreparationStep({
       <p>Network: Algorand TestNet</p>
       <p>Transaction Type: Payment transaction with proof note</p>
       <p>Amount: 0 ALGO</p>
-      <p>Estimated Minimum Fee: 0.001 ALGO</p>
+      <p>Fee: 0.001 ALGO; 0.003 ALGO for Quantum Accounts. Review the fee in Pera before approving.</p>
       <p>Sender: {transactionDraft.senderAddress}</p>
       <p>Receiver: {transactionDraft.receiverAddress}</p>
       <p>Note Size: {transactionDraft.noteByteLength} bytes</p>

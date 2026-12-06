@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import algosdk from "algosdk";
+import { pqSignature } from "../fixtures/pqSignature";
+import { AlgorandService } from "../../src/services/algorand/AlgorandService";
+import { AlgorandProofNoteService } from "../../src/services/algorand/AlgorandProofNoteService";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MerkleTreeService } from "../../src/services/merkle";
 import { BatchEvidenceRecordService } from "../../src/services/notarization/BatchEvidenceRecordService";
 import { NotarizationService } from "../../src/services/notarization/NotarizationService";
@@ -38,6 +42,27 @@ async function createConfirmedEvidence() {
 }
 
 describe("MerkleShareableVerificationProofService", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it.each([false, true])("verifies unchanged Merkle proof format with PQ=%s", async (pq) => {
+    const { batch, member } = await createConfirmedEvidence();
+    const account = algosdk.generateAccount();
+    const txn = algosdk.makePaymentTxnWithSuggestedParamsFromObject({
+      sender: account.addr, receiver: account.addr, amount: 0,
+      note: AlgorandProofNoteService.createNote(batch.proof),
+      suggestedParams: { fee: pq ? 3000n : 1000n, minFee: 1000n, flatFee: true,
+        firstValid: 1n, lastValid: 1001n, genesisID: "testnet-v1.0", genesisHash: new Uint8Array(32) },
+    });
+    batch.algorandTransactionId = txn.txID();
+    const proof = await MerkleShareableVerificationProofService.create(batch, member);
+    const before = JSON.stringify(proof);
+    vi.spyOn(AlgorandService, "createAlgodClient").mockReturnValue({ pendingTransactionInformation: () => ({
+      do: async () => ({ confirmedRound: 123n, txn: { txn, pqsig: pq ? pqSignature() : undefined } }),
+    }) } as never);
+    expect((await MerkleShareableVerificationProofService.verify(hashes[0], proof)).verified).toBe(true);
+    expect(JSON.stringify(proof)).toBe(before);
+    expect((await MerkleShareableVerificationProofService.verify("f".repeat(64), proof)).status).toBe("document_mismatch");
+  });
+
   it("creates and validates a document-specific membership proof", async () => {
     const { batch, member } = await createConfirmedEvidence();
     const proof = await MerkleShareableVerificationProofService.create(batch, member);

@@ -1,3 +1,4 @@
+import { pqSignature } from "../fixtures/pqSignature";
 import algosdk from "algosdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AlgorandProofNoteService } from "../../src/services/algorand/AlgorandProofNoteService";
@@ -84,6 +85,20 @@ function mockPendingTransaction(
 describe("ShareableVerificationProofService", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it.each([false, true])("verifies unchanged document proof format with PQ=%s", async (pq) => {
+    const transaction = createTransaction();
+    if (pq) transaction.fee = 3000n;
+    const record = createConfirmedRecord(transaction);
+    const proof = await ShareableVerificationProofService.create(record);
+    const before = JSON.stringify(proof);
+    const mock = mockPendingTransaction(transaction);
+    mock.doRequest.mockResolvedValue({ confirmedRound: BigInt(CONFIRMED_ROUND), poolError: "", txn: { txn: transaction, ...(pq ? { pqsig: pqSignature() } : {}) } });
+    expect((await ShareableVerificationProofService.verify(HASH, proof)).verified).toBe(true);
+    expect(JSON.stringify(proof)).toBe(before);
+    expect(proof.schema).toBe("adv-shareable-verification-proof-v1");
+    expect((await ShareableVerificationProofService.verify("f".repeat(64), proof)).status).toBe("document_mismatch");
   });
 
   it("creates a minimal integrity-protected proof without private Vault metadata", async () => {

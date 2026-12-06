@@ -202,6 +202,7 @@ export class MerkleShareableVerificationProofService {
       );
       const policy = AlgorandProofTransactionValidationService.validateTransaction({
         transaction,
+        pqSignature: pending.txn.pqsig,
         expectedTransactionId: proof.evidence.transactionId,
         expectedSenderAddress: transaction.sender.toString(),
         expectedNote: AlgorandProofNoteService.createNote(anchor),

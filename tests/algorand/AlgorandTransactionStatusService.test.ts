@@ -1,4 +1,5 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pqSignature } from "../fixtures/pqSignature";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AlgorandService } from "../../src/services/algorand/AlgorandService";
 import { AlgorandTransactionStatusService } from "../../src/services/algorand/AlgorandTransactionStatusService";
 
@@ -83,6 +84,14 @@ function mockPendingLookupFailure(
 describe("AlgorandTransactionStatusService", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it.each([false, true])("recovers unchanged legacy and Falcon proofs (PQ=%s)", async (pq) => {
+    const transaction = createProofTransaction();
+    if (pq) transaction.fee = 3000n;
+    mockPendingLookup({ confirmedRound: 123456, txn: { txn: transaction, pqsig: pq ? pqSignature() : undefined } });
+    const result = await AlgorandTransactionStatusService.check(transaction.txID(), { proof: PROOF });
+    expect(result.status).toBe("confirmed");
   });
 
   it("reports a confirmed transaction", async () => {

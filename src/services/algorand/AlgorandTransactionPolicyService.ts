@@ -1,12 +1,14 @@
-﻿import type { Transaction } from "algosdk";
+import type { Transaction } from "algosdk";
 
 const ALGORAND_TESTNET_GENESIS_ID = "testnet-v1.0";
-const ADV_PROOF_TRANSACTION_FEE_MICROALGOS = 1000n;
+export const ADV_PROOF_TRANSACTION_FEE_MICROALGOS = 1000n;
+export const ADV_FALCON_PROOF_TRANSACTION_FEE_MICROALGOS = 3000n;
 
 export type AlgorandTransactionPolicyInput = {
   transaction: Transaction;
   expectedSenderAddress: string;
   expectedNote: Uint8Array;
+  signatureKind?: "falcon";
 };
 
 export type AlgorandTransactionPolicyResult = {
@@ -114,7 +116,7 @@ export class AlgorandTransactionPolicyService {
 
     if (
       transaction.fee !==
-      ADV_PROOF_TRANSACTION_FEE_MICROALGOS
+      (input.signatureKind === "falcon" ? 3000n : ADV_PROOF_TRANSACTION_FEE_MICROALGOS)
     ) {
       errors.push(
         "Transaction fee does not match the approved ADv proof transaction fee."
